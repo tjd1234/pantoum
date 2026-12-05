@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantoum Workshop</title>
+<style>
+  :root {
+    --bg: #f7f4ee;
+    --panel: #fffdf9;
+    --ink: #2a2622;
+    --muted: #8a8178;
+    --rule: #e4ddd2;
+    --accent: #7a4b2a;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.5rem;
+    padding: 0.9rem 1.5rem;
+    border-bottom: 1px solid var(--rule);
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 0.9rem;
+  }
+  header h1 {
+    font-family: Georgia, serif;
+    font-size: 1.3rem;
+    font-weight: normal;
+    margin: 0 auto 0 0;
+    letter-spacing: 0.02em;
+  }
+  header label { display: flex; align-items: center; gap: 0.4rem; color: var(--muted); }
+  header input[type=number] { width: 3.5rem; padding: 0.25rem; font: inherit; }
+  button {
+    font: inherit;
+    padding: 0.35rem 0.8rem;
+    border: 1px solid var(--rule);
+    background: var(--panel);
+    border-radius: 6px;
+    cursor: pointer;
+    color: var(--ink);
+  }
+  button:hover { border-color: var(--accent); }
+
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 0;
+  }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+  section {
+    overflow-y: auto;
+    padding: 1.25rem 1.75rem 3rem;
+  }
+  section + section { border-left: 1px solid var(--rule); background: var(--panel); }
+  h2 {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    font-weight: 600;
+    margin: 0 0 1rem;
+  }
+
+  /* ---- Left: writing panel ---- */
+  #title {
+    width: 100%;
+    font: inherit;
+    font-size: 1.4rem;
+    border: none;
+    border-bottom: 1px dashed var(--rule);
+    background: transparent;
+    padding: 0.3rem 0;
+    margin-bottom: 1.25rem;
+    outline: none;
+  }
+  .group { margin-bottom: 1.4rem; }
+  .group-head {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+  }
+  .line-row {
+    display: grid;
+    grid-template-columns: 2.2rem 1fr;
+    align-items: start;
+    gap: 0.6rem;
+    margin-bottom: 0.45rem;
+  }
+  .tag {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    text-align: center;
+    border-radius: 5px;
+    padding: 0.35rem 0;
+    margin-top: 0.15rem;
+    color: #fff;
+  }
+  .line-field input {
+    width: 100%;
+    font: inherit;
+    font-size: 1.05rem;
+    padding: 0.4rem 0.55rem;
+    border: 1px solid var(--rule);
+    border-left-width: 4px;
+    border-radius: 5px;
+    background: #fff;
+    outline: none;
+  }
+  .line-field input:focus { box-shadow: 0 0 0 3px rgba(122, 75, 42, 0.15); }
+  .uses {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 0.2rem;
+  }
+
+  /* ---- Right: poem preview ---- */
+  #poem-title {
+    font-size: 1.5rem;
+    margin: 0 0 1.2rem;
+    font-weight: normal;
+    font-style: italic;
+  }
+  .stanza { margin-bottom: 1.3rem; }
+  .pline {
+    display: grid;
+    grid-template-columns: 2rem 1fr;
+    gap: 0.5rem;
+    align-items: baseline;
+    padding: 0.12rem 0.4rem;
+    border-radius: 4px;
+    border-left: 3px solid transparent;
+    font-size: 1.08rem;
+    line-height: 1.5;
+    transition: background 0.12s;
+  }
+  .pline .lbl {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 0.7rem;
+    font-weight: 700;
+    opacity: 0.85;
+  }
+  .pline .txt.empty { color: #b9b0a5; font-style: italic; }
+  .pline.repeat .txt { opacity: 0.88; }
+  .pline.hl { background: var(--hl); }
+  body.hide-labels .pline .lbl { visibility: hidden; }
+  body.hide-labels .pline { border-left-color: transparent !important; }
+
+  .legend {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.5;
+    margin: -0.4rem 0 1.4rem;
+  }
+  .stats {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .toast {
+    position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: #fff; padding: 0.45rem 0.9rem; border-radius: 6px;
+    font-family: system-ui, sans-serif; font-size: 0.85rem;
+    opacity: 0; transition: opacity 0.2s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pantoum Workshop</h1>
+  <label>Stanzas <input type="number" id="stanzas" min="2" max="20" value="4"></label>
+  <label><input type="checkbox" id="circular" checked> Circular ending</label>
+  <label><input type="checkbox" id="showLabels" checked> Show labels</label>
+  <button id="copy">Copy poem</button>
+  <button id="download">Download .txt</button>
+  <button id="clear">Clear</button>
+</header>
+
+<main>
+  <section>
+    <h2>Write your lines</h2>
+    <input id="title" placeholder="Untitled pantoum" autocomplete="off">
+    <div id="editor"></div>
+  </section>
+  <section>
+    <h2>The pantoum</h2>
+    <p class="legend">Lines 2 &amp; 4 of each stanza return as lines 1 &amp; 3 of the next.
+      <span id="ending-note"></span></p>
+    <h3 id="poem-title"></h3>
+    <div id="poem"></div>
+    <p class="stats" id="stats"></p>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const STORE = "pantoum-workshop-v1";
+  const $ = (id) => document.getElementById(id);
+
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(STORE) || "{}"); } catch { /* storage unavailable */ }
+  const state = Object.assign(
+    { title: "", stanzas: 4, circular: true, showLabels: true, lines: [] }, saved);
+
+  const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch { /* ignore */ } };
+
+  // A, B, ... Z, AA, AB ...
+  const labelFor = (i) => {
+    let s = "";
+    i += 1;
+    while (i > 0) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); }
+    return s;
+  };
+  const hue = (i) => Math.round((i * 137.508) % 360);
+  const strong = (i) => `hsl(${hue(i)} 45% 45%)`;
+  const soft = (i) => `hsl(${hue(i)} 60% 92%)`;
+
+  // Build the structure: an array of stanzas, each an array of 4 unique-line indices.
+  // Also returns "intro": for each unique line, the stanza in which it first appears.
+  function structure(n, circular) {
+    const st = [[0, 1, 2, 3]];
+    let next = 4;
+    for (let k = 1; k < n; k++) {
+      const prev = st[k - 1];
+      const last = k === n - 1;
+      if (last && circular) {
+        st.push([prev[1], st[0][2], prev[3], st[0][0]]);
+      } else {
+        st.push([prev[1], next++, prev[3], next++]);
+      }
+    }
+    const intro = [];
+    const uses = Array.from({ length: next }, () => []);
+    st.forEach((s, k) => s.forEach((u, j) => {
+      if (intro[u] === undefined) intro[u] = k;
+      uses[u].push(`${k + 1}.${j + 1}`);
+    }));
+    return { stanzas: st, count: next, intro, uses };
+  }
+
+  let S;
+
+  function renderEditor() {
+    S = structure(state.stanzas, state.circular);
+    const ed = $("editor");
+    ed.innerHTML = "";
+    let group = null, groupK = -1;
+    for (let u = 0; u < S.count; u++) {
+      const k = S.intro[u];
+      if (k !== groupK) {
+        groupK = k;
+        group = document.createElement("div");
+        group.className = "group";
+        const head = document.createElement("div");
+        head.className = "group-head";
+        head.textContent = k === 0
+          ? "Stanza 1 — four new lines"
+          : `Stanza ${k + 1} — two new lines (positions 2 & 4)`;
+        group.appendChild(head);
+        ed.appendChild(group);
+      }
+      const row = document.createElement("div");
+      row.className = "line-row";
+      row.innerHTML = `
+        <div class="tag" style="background:${strong(u)}">${labelFor(u)}</div>
+        <div class="line-field">
+          <input data-u="${u}" style="border-left-color:${strong(u)}" autocomplete="off"
+                 placeholder="Line ${labelFor(u)}">
+          <div class="uses">appears at ${S.uses[u].map(x => "stanza " + x.replace(".", ", line ")).join(" · ")}</div>
+        </div>`;
+      const inp = row.querySelector("input");
+      inp.value = state.lines[u] || "";
+      group.appendChild(row);
+    }
+    if (state.stanzas >= 2 && state.circular) {
+      const g = document.createElement("div");
+      g.className = "group";
+      g.innerHTML = `<div class="group-head">Stanza ${state.stanzas} — no new lines: it reuses lines
+        ${labelFor(S.stanzas[0][2])} and ${labelFor(S.stanzas[0][0])} from the first stanza, so the poem ends where it began.</div>`;
+      ed.appendChild(g);
+    }
+    $("ending-note").textContent = state.circular
+      ? "The last stanza brings back lines 3 and 1 of the first, closing the circle."
+      : "Open ending: the last stanza introduces two new lines.";
+    renderPoem();
+  }
+
+  function renderPoem() {
+    $("poem-title").textContent = state.title || "Untitled pantoum";
+    const poem = $("poem");
+    poem.innerHTML = "";
+    const seen = new Set();
+    S.stanzas.forEach((s) => {
+      const div = document.createElement("div");
+      div.className = "stanza";
+      s.forEach((u) => {
+        const line = document.createElement("div");
+        const text = (state.lines[u] || "").trim();
+        line.className = "pline" + (seen.has(u) ? " repeat" : "");
+        line.dataset.u = u;
+        line.style.borderLeftColor = strong(u);
+        line.style.setProperty("--hl", soft(u));
+        line.innerHTML = `<span class="lbl" style="color:${strong(u)}">${labelFor(u)}</span><span class="txt"></span>`;
+        const t = line.querySelector(".txt");
+        if (text) t.textContent = text; else { t.textContent = `(line ${labelFor(u)})`; t.classList.add("empty"); }
+        seen.add(u);
+        div.appendChild(line);
+      });
+      poem.appendChild(div);
+    });
+    const filled = Array.from({ length: S.count }, (_, u) => (state.lines[u] || "").trim()).filter(Boolean).length;
+    $("stats").textContent = `${filled} of ${S.count} unique lines written · ${state.stanzas * 4} lines in the poem`;
+    document.body.classList.toggle("hide-labels", !state.showLabels);
+  }
+
+  function highlight(u) {
+    document.querySelectorAll(".pline").forEach((el) =>
+      el.classList.toggle("hl", u !== null && el.dataset.u === String(u)));
+  }
+
+  function poemText() {
+    const body = S.stanzas.map((s) => s.map((u) => (state.lines[u] || "").trim() || `[${labelFor(u)}]`).join("\n")).join("\n\n");
+    return (state.title ? state.title + "\n\n" : "") + body + "\n";
+  }
+
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg; t.classList.add("show");
+    clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 1500);
+  }
+
+  // ---- events ----
+  const ed = $("editor");
+  ed.addEventListener("input", (e) => {
+    const u = e.target.dataset.u;
+    if (u === undefined) return;
+    state.lines[+u] = e.target.value;
+    save(); renderPoem(); highlight(+u);
+  });
+  ed.addEventListener("focusin", (e) => { if (e.target.dataset.u) highlight(+e.target.dataset.u); });
+  ed.addEventListener("focusout", () => highlight(null));
+  ed.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || !e.target.dataset.u) return;
+    e.preventDefault();
+    const inputs = [...ed.querySelectorAll("input")];
+    const i = inputs.indexOf(e.target) + (e.shiftKey ? -1 : 1);
+    if (inputs[i]) inputs[i].focus();
+  });
+  $("poem").addEventListener("mouseover", (e) => {
+    const l = e.target.closest(".pline"); highlight(l ? +l.dataset.u : null);
+  });
+  $("poem").addEventListener("mouseleave", () => highlight(null));
+  $("poem").addEventListener("click", (e) => {
+    const l = e.target.closest(".pline");
+    if (l) ed.querySelector(`input[data-u="${l.dataset.u}"]`)?.focus();
+  });
+
+  $("title").value = state.title;
+  $("title").addEventListener("input", (e) => { state.title = e.target.value; save(); renderPoem(); });
+
+  $("stanzas").value = state.stanzas;
+  $("stanzas").addEventListener("change", (e) => {
+    state.stanzas = Math.max(2, Math.min(20, parseInt(e.target.value, 10) || 4));
+    e.target.value = state.stanzas;
+    save(); renderEditor();
+  });
+  $("circular").checked = state.circular;
+  $("circular").addEventListener("change", (e) => { state.circular = e.target.checked; save(); renderEditor(); });
+  $("showLabels").checked = state.showLabels;
+  $("showLabels").addEventListener("change", (e) => { state.showLabels = e.target.checked; save(); renderPoem(); });
+
+  $("copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(poemText()); toast("Poem copied"); }
+    catch { toast("Copy failed — try Download"); }
+  });
+  $("download").addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([poemText()], { type: "text/plain" }));
+    a.download = (state.title.trim() || "pantoum").replace(/[^\w\- ]+/g, "").replace(/\s+/g, "-").toLowerCase() + ".txt";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+  $("clear").addEventListener("click", () => {
+    if (!confirm("Clear the title and all lines?")) return;
+    state.title = ""; state.lines = []; $("title").value = "";
+    save(); renderEditor();
+  });
+
+  renderEditor();
+})();
+</script>
+</body>
+</html>
